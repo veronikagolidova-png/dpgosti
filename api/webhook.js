@@ -1,4 +1,6 @@
-const { startBookingToken, bookingReply } = require('../lib/website-booking');
+const { startBookingToken } = require('../lib/website-booking');
+const { trustedWebhook } = require('../lib/website-bridge');
+const { submit: submitAutomaticBooking } = require('../lib/automatic-booking');
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
@@ -42,9 +44,23 @@ module.exports = async function handler(req, res) {
 
     const websiteBooking = startBookingToken(message.text);
     if (websiteBooking && message.chat.type === 'private') {
-      const reply = bookingReply(websiteBooking);
-      await sendTelegramMessage(BOT_TOKEN, chatId, reply.text, reply.reply_markup);
-      return res.status(200).json({ ok: true });
+      if (!trustedWebhook(req, BOT_TOKEN) || !message.from || message.from.id !== chatId || !process.env.BOOKING_CHAT_ID) {
+        return res.status(403).json({ ok: false });
+      }
+      try {
+        const result = await submitAutomaticBooking({ botToken: BOT_TOKEN, input: { token: websiteBooking, updateId: update.update_id, groupId: String(process.env.BOOKING_CHAT_ID), user: message.from } });
+        if (result.status === 'sending') return res.status(503).json({ ok: false });
+        if (result.status === 'expired') {
+          await sendTelegramMessage(BOT_TOKEN, chatId, 'Ссылка на заявку устарела или уже использована другим гостем. Заполните новую заявку на сайте.');
+        } else if (result.status === 'uncertain') {
+          await sendTelegramMessage(BOT_TOKEN, chatId, 'Детали заявки сохранены, но сейчас не удалось подтвердить доставку администратору. Чтобы не отправить её дважды, повторную отправку приостановили. Свяжитесь с заведением по контактам на сайте.');
+        }
+        return res.status(200).json({ ok: true });
+      } catch {
+        // Telegram retries this update; the website persists group delivery status.
+        console.error('Website booking delivery requires retry');
+        return res.status(503).json({ ok: false });
+      }
     }
 
     if (text === "/id" || text.startsWith("/id@")) {

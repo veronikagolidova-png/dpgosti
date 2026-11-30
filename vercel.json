@@ -1,5 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "node scripts/configure-website-webhook.js",
+  "functions": {
+    "api/webhook.js": { "maxDuration": 60 }
+  },
   "crons": [
     {
       "path": "/api/birthday-promo",

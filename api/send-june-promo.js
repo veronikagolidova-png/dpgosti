@@ -1,3 +1,4 @@
+const { websiteSubscribers, appendWebsiteSubscribers } = require('../lib/website-bridge');
 module.exports = async function handler(req, res) {
   const BOT_TOKEN = process.env.BOT_TOKEN;
   const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -168,30 +169,20 @@ function cleanSupabaseUrl(url) {
 
 async function getGuests({ supabaseUrl, supabaseKey, limit, offset }) {
   const baseUrl = cleanSupabaseUrl(supabaseUrl);
-
-  const response = await fetch(
-    `${baseUrl}/rest/v1/guests?select=id,telegram_id,phone&telegram_id=not.is.null&order=id.asc&limit=${limit}&offset=${offset}`,
-    {
-      headers: {
-        apikey: supabaseKey,
-        Authorization: `Bearer ${supabaseKey}`
-      }
-    }
-  );
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    return {
-      ok: false,
-      error: data
-    };
+  const guests = [];
+  // Keep the existing audience order, then append new website contacts. A guest
+  // with both a loyalty card and a website subscription receives only one copy.
+  for (let pageOffset = 0; ; pageOffset += 1000) {
+    const response = await fetch(`${baseUrl}/rest/v1/guests?select=id,telegram_id,phone&telegram_id=not.is.null&order=id.asc&limit=1000&offset=${pageOffset}`, {
+      headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` }, signal: AbortSignal.timeout(10000)
+    });
+    const page = await response.json();
+    if (!response.ok || !Array.isArray(page)) return { ok: false, error: 'Could not load mailing audience' };
+    guests.push(...page);
+    if (page.length < 1000) break;
   }
-
-  return {
-    ok: true,
-    data
-  };
+  const ids = await websiteSubscribers(process.env.BOT_TOKEN);
+  return { ok: true, data: appendWebsiteSubscribers(guests, ids).slice(offset, offset + limit) };
 }
 
 async function sendTelegramMessage({ token, chatId, text, buttonUrl }) {

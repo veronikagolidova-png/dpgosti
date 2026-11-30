@@ -74,11 +74,11 @@ test('real webhook handles site Start and ordinary Start without touching admin 
   const messages = [];
   t.mock.method(globalThis, 'fetch', async (_url, options) => { messages.push(JSON.parse(options.body)); return { ok: true, json: async () => ({ ok: true }) }; });
   const handler = require('../api/webhook');
-  const response = { status(code) { assert.equal(code, 200); return this; }, json(value) { assert.equal(value.ok, true); } };
+  const response = { status(code) { this.code = code; return this; }, json(value) { this.body = value; } };
   await handler({ method: 'POST', body: { message: { text: '/start site_' + token, chat: { id: 777, type: 'private' } } } }, response);
-  assert.ok(messages[0].reply_markup.inline_keyboard[0][0].web_app);
+  assert.equal(response.code, 403); assert.equal(messages.length, 0);
   await handler({ method: 'POST', body: { message: { text: '/start', chat: { id: 777, type: 'private' } } } }, response);
-  assert.match(messages[1].text, /карта гостя/);
+  assert.match(messages[0].text, /карта гостя/);
 });
 
 test('inline Mini App script parses after integration', () => {
@@ -87,7 +87,7 @@ test('inline Mini App script parses after integration', () => {
   assert.ok(!html.includes('console.log("INIT DATA:'));
 });
 
-test('confirmed website booking reaches existing group with every field; legacy bookings keep their path', async t => {
+test('old website form cannot send duplicate automatic bookings; regular Mini App booking still works', async t => {
   const original = { ...process.env };
   Object.assign(process.env, { BOT_TOKEN: 'fake-test-token', BOOKING_CHAT_ID: '-10012345', SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'fake' });
   t.after(() => { process.env = original; });
@@ -108,13 +108,7 @@ test('confirmed website booking reaches existing group with every field; legacy 
   const res = { status(code) { status = code; return this; }, json(data) { result = data; } };
   const body = { initData: init.toString(), name: 'Тест', phone: '+79990000000', branch: '40 лет Победы 148/2', date: booking.date, time: booking.time, guests: String(booking.guests), comment: fields(booking).bookingComment, source: 'website' };
   await handler({ method: 'POST', body }, res);
-  assert.equal(status, 200); assert.equal(result.notificationsLinked, true);
-  const message = calls.find(c => c.url.endsWith('/sendMessage')).body;
-  assert.equal(message.chat_id, '-10012345');
-  for (const value of ['Тест', '+79990000000', '20:15', 'Гостей: 6', 'День рождения', 'Настольные игры', 'Сайт → Telegram']) assert.ok(message.text.includes(value));
-  assert.equal(message.reply_markup.inline_keyboard[1][0].callback_data, 'booking_done');
-  const stored = calls.find(c => c.url.endsWith('/bookings')).body;
-  assert.equal(stored.source, 'website'); assert.equal(stored.branch, body.branch); assert.equal(stored.telegram_id, 777);
+  assert.equal(status, 409); assert.equal(calls.length, 0);
   calls.length = 0;
   await handler({ method: 'POST', body: { ...body, source: 'mini_app' } }, res);
   assert.equal(status, 200); assert.ok(!calls.some(c => c.url.includes('/guests')));
