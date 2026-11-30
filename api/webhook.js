@@ -1,5 +1,6 @@
 const { startBookingToken } = require('../lib/website-booking');
-const { trustedWebhook } = require('../lib/website-bridge');
+const { trustedWebhook, trustedBridgeRequest } = require('../lib/website-bridge');
+const { configureWebsiteWebhook } = require('../lib/configure-website-webhook');
 const { submit: submitAutomaticBooking } = require('../lib/automatic-booking');
 
 module.exports = async function handler(req, res) {
@@ -20,6 +21,14 @@ module.exports = async function handler(req, res) {
   }
 
   const update = req.body;
+
+  // Deployment bootstrap: only the website server holding the shared HMAC key
+  // can configure this integration. No token, chat ID or user data is returned.
+  if (update?.operation === 'configure_website_bridge') {
+    if (!trustedBridgeRequest(req, BOT_TOKEN, '/configure')) return res.status(403).json({ ok: false });
+    const result = await configureWebsiteWebhook();
+    return res.status(result.ok ? 200 : 503).json(result);
+  }
 
   try {
     if (update.callback_query) {

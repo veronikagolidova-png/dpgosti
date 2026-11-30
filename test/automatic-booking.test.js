@@ -90,3 +90,30 @@ test('authenticated real webhook performs automatic transfer without Mini App, a
   t.mock.method(console,'error',()=>{});
   await handler(req,res);assert.equal(res.code,503);
 });
+
+test('configuration requires a signed request, preserves webhook settings and sends no messages',async t=>{
+  const original={...process.env};
+  Object.assign(process.env,{BOT_TOKEN:'fake',BOOKING_CHAT_ID:'-100456',SUPABASE_URL:'https://db.test',SUPABASE_SERVICE_ROLE_KEY:'fake'});
+  t.after(()=>{process.env=original;});
+  const calls=[];
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    calls.push({url,body:JSON.parse(options.body)});
+    const result=url.endsWith('/getMe')?{username:'DPgosti_bot'}:url.endsWith('/getWebhookInfo')?{url:'https://dpgosti.vercel.app/api/webhook',max_connections:20,allowed_updates:['message','callback_query']}:true;
+    return {ok:true,json:async()=>({ok:true,result})};
+  });
+  const handler=require('../api/webhook');
+  const body={operation:'configure_website_bridge'};
+  const timestamp=String(Math.floor(Date.now()/1000));
+  const req={method:'POST',headers:{},body};
+  const res={status(code){this.code=code;return this;},json(body){this.body=body;}};
+  await handler(req,res);assert.equal(res.code,403);assert.equal(calls.length,0);
+  req.headers={'x-davai-time':timestamp,'x-davai-signature':signature('fake','/configure',timestamp,body)};
+  await handler(req,res);assert.equal(res.code,200);assert.equal(res.body.status,'configured');
+  const setup=calls.find(c=>c.url.endsWith('/setWebhook')).body;
+  assert.equal(setup.url,'https://dpgosti.vercel.app/api/webhook');
+  assert.equal(setup.secret_token,webhookSecret('fake'));assert.equal(setup.drop_pending_updates,false);
+  assert.equal(setup.max_connections,20);assert.deepEqual(setup.allowed_updates,['message','callback_query']);
+  assert.ok(calls.every(c=>!c.url.endsWith('/sendMessage')));
+  calls.length=0;req.body={operation:'configure_website_bridge',changed:true};
+  await handler(req,res);assert.equal(res.code,403);assert.equal(calls.length,0);
+});

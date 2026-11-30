@@ -40,11 +40,15 @@ Supabase, исключая пересечение по Telegram ID и сохра
 `dpgosti:website:bridge:v1`, hex; хранится только в защищённом production.env).
 Токен бота на сайт не копируется. Затем push main запускает Vercel.
 
-Production build `scripts/configure-website-webhook.js` проверяет бот, текущий
-webhook URL и доступ к подписанному API сайта. Он задаёт secret_token, не меняя
-URL, allowed_updates, max_connections и не удаляя ожидающие обновления.
+После успешной публикации сервер сайта вызывает `/api/webhook` с телом
+`{"operation":"configure_website_bridge"}`, HMAC-заголовками X-Davai-Time и
+X-Davai-Signature для действия `/configure`. Запрос без подписи отклоняется.
+Обработчик `lib/configure-website-webhook.js` проверяет бот, доступ к текущей группе,
+webhook URL и подписанному API сайта. Он задаёт secret_token, не меняя URL,
+allowed_updates, max_connections и не удаляя ожидающие обновления. Ответ содержит
+только результат/название неуспешного этапа, без секретов или сведений о гостях.
 Секрет вычисляется из существующего BOT_TOKEN; новых env на Vercel не требуется.
-Preview builds конфигурацию Telegram не меняют. Токен не печатается в логах.
+Сборки не меняют конфигурацию Telegram. Токен не печатается в логах.
 При смене BOT_TOKEN сначала синхронизировать производный ключ на сайте.
 
 ## Проверки
