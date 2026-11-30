@@ -1,3 +1,5 @@
+const { startBookingToken, bookingReply } = require('../lib/website-booking');
+
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(200).send("Bot webhook is working");
@@ -37,6 +39,13 @@ module.exports = async function handler(req, res) {
 
     const chatId = message.chat.id;
     const text = (message.text || "").trim().toLowerCase();
+
+    const websiteBooking = startBookingToken(message.text);
+    if (websiteBooking && message.chat.type === 'private') {
+      const reply = bookingReply(websiteBooking);
+      await sendTelegramMessage(BOT_TOKEN, chatId, reply.text, reply.reply_markup);
+      return res.status(200).json({ ok: true });
+    }
 
     if (text === "/id" || text.startsWith("/id@")) {
       await sendTelegramMessage(

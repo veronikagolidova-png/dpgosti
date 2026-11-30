@@ -11,6 +11,7 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
   <style>
+    #siteBookingNotice[hidden], #siteBookingRetry[hidden] { display: none !important; }
     :root {
       --bg: #050505;
       --panel: #101010;
@@ -1082,6 +1083,8 @@
 
       <div class="screen-card">
         <h2 class="screen-title">Забронировать стол</h2>
+        <p id="siteBookingNotice" class="screen-text" role="status" aria-live="polite" hidden></p>
+        <button type="button" id="siteBookingRetry" class="btn btn-secondary" onclick="loadSiteBooking()" hidden>Повторить загрузку</button>
         <p class="screen-text">
           Оставьте данные, а администратор свяжется с вами для подтверждения брони.
         </p>
@@ -1213,15 +1216,12 @@
   </div>
 </div>
 
+  <script src="/site-booking.js?v=1"></script>
   <script>
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    let siteBookingState = 'idle';
     tg?.ready();
 tg?.expand();
-
-setTimeout(() => {
-  console.log("TG:", tg);
-  console.log("INIT DATA:", tg?.initData);
-}, 1000);
 
     const homeTitleEl = document.getElementById("homeTitle");
     const homePointsEl = document.getElementById("homePoints");
@@ -1275,6 +1275,13 @@ loadGuest();
       loadEvents();
     }
         openScreenFromUrl();
+         loadSiteBooking();
+
+    function loadSiteBooking() {
+      return window.DpWebsiteBooking.load({ tg, document, location: window.location, fetch: window.fetch.bind(window), showScreen,
+        setState: state => { siteBookingState = state; if (state === 'ready') window.selectedBookingEvent = null; }
+      });
+    }
 // =========================
 // МЕНЮ «ДАВАЙ ПОКРЕПЧЕ»
 // =========================
@@ -3172,7 +3179,7 @@ if (campaign) {
       const registerPhone = document.getElementById("registerPhone");
 
       if (normalizedGuest.phone && normalizedGuest.phone !== "не указан") {
-        if (bookingPhone) bookingPhone.value = normalizedGuest.phone;
+        if (bookingPhone && !bookingPhone.value) bookingPhone.value = normalizedGuest.phone;
         if (registerPhone) registerPhone.value = normalizedGuest.phone;
       }
     }
@@ -3537,6 +3544,11 @@ const linkCampaign = new URLSearchParams(window.location.search).get("campaign")
     async function sendBooking() {
       hideStatus();
 
+      if (siteBookingState === 'loading' || siteBookingState === 'error') {
+        showStatus('Сначала загрузите детали заявки кнопкой «Повторить загрузку».', 'error');
+        return;
+      }
+
       if (!tg || !tg.initData) {
         showStatus("Откройте форму внутри Telegram, чтобы отправить заявку.", "error");
         return;
@@ -3550,7 +3562,7 @@ const linkCampaign = new URLSearchParams(window.location.search).get("campaign")
       const guests = document.getElementById("bookingGuests").value.trim();
       const comment = document.getElementById("bookingComment").value.trim();
       const startParam = tg?.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get("tgWebAppStartParam") || null;
-const bookingSource = new URLSearchParams(window.location.search).get("source") || (startParam ? startParam.split("__")[0] : "mini_app");
+const bookingSource = siteBookingState === 'ready' ? 'website' : new URLSearchParams(window.location.search).get("source") || (startParam ? startParam.split("__")[0] : "mini_app");
 const bookingCampaign = new URLSearchParams(window.location.search).get("campaign") || (startParam && startParam.includes("__") ? startParam.split("__")[1] : null);
 const eventCampaign = window.selectedBookingEvent
   ? (window.selectedBookingEvent.toLowerCase().includes("сумерки")
@@ -3595,7 +3607,11 @@ campaign: eventCampaign || bookingCampaign
           throw new Error(data.error || "Не удалось отправить бронь");
         }
 
-        showStatus("Заявка отправлена ✅ Администратор свяжется с вами для подтверждения.", "success");
+        showStatus("Заявка отправлена ✅ Администратор свяжется с вами для подтверждения." + (data.notificationsLinked === false ? ' Для подключения уведомлений откройте «Карту гостя» или обратитесь к администратору: телефон уже есть в базе.' : ''), "success");
+        if (siteBookingState === 'ready') {
+          document.getElementById('siteBookingNotice').textContent = 'Заявка отправлена. Дождитесь подтверждения администратора.';
+          siteBookingState = 'sent';
+        }
 
         document.getElementById("bookingDate").value = "";
         document.getElementById("bookingTime").value = "";

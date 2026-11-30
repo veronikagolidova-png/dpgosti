@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const { registerBookingGuest } = require('../lib/website-booking');
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 module.exports = async function handler(req, res) {
@@ -124,12 +125,24 @@ module.exports = async function handler(req, res) {
     const time = cleanText(body.time);
     const guests = cleanText(body.guests);
     const comment = cleanText(body.comment);
+    const fromWebsite = cleanText(body.source) === 'website';
 
     if (!name || !phone || !date || !time || !guests) {
       return res.status(400).json({
         ok: false,
         error: "Заполните имя, телефон, дату, время и количество гостей"
       });
+    }
+
+    let notificationsLinked = true;
+    if (fromWebsite) {
+      const authDate = Number(new URLSearchParams(initData).get('auth_date'));
+      const now = Date.now() / 1000;
+      if (!Number.isSafeInteger(authDate) || authDate < now - 3600 || authDate > now + 60) {
+        return res.status(401).json({ ok: false, error: 'Откройте заявку заново кнопкой в Telegram.' });
+      }
+      const registration = await registerBookingGuest({ supabaseUrl: SUPABASE_URL, supabaseKey: SUPABASE_SERVICE_ROLE_KEY, user: telegramUser, phone });
+      notificationsLinked = registration.linked;
     }
 
     const message =
@@ -142,7 +155,7 @@ module.exports = async function handler(req, res) {
       `Комментарий: ${comment || "—"}\n\n` +
       `Telegram: ${telegramUser.username ? "@" + telegramUser.username : "без username"}\n` +
       `Telegram ID: ${telegramUser.id || "—"}\n\n` +
-      `Источник: Mini App`;
+      `Источник: ${fromWebsite ? 'Сайт → Telegram' : 'Mini App'}`;
 
     const inlineKeyboard = [];
 
@@ -192,7 +205,8 @@ await saveBookingToSupabase({
 });
     return res.status(200).json({
       ok: true,
-      message: "Booking sent"
+      message: "Booking sent",
+      notificationsLinked
     });
 
   } catch (error) {
