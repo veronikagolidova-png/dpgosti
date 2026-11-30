@@ -1,5 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "node scripts/verify-website-integration.js",
+  "outputDirectory": ".",
   "functions": {
     "api/webhook.js": { "maxDuration": 60 }
   },
