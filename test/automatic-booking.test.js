@@ -18,6 +18,15 @@ test('Start sends every detail to the existing group, records delivery, then con
   assert.equal(calls[3].body.chat_id, 777); assert.match(calls[3].body.text, /Заявка передана/);
 });
 
+test('website contact name and phone reach both messages without replacing the Telegram identity', async () => {
+  const messages=[];
+  await submit({botToken:'test',input,request:async (_token,path)=>path==='/prepare'?{...ready,booking:{...booking,name:'Анна Иванова',phone:'+79991234567'}}:{ok:true},send:async (_token,body)=>{messages.push(body);return 1234;}});
+  assert.equal(messages.length,2);
+  for(const message of messages){assert.match(message.text,/Имя: Анна Иванова/);assert.match(message.text,/Телефон: \+79991234567/);}
+  assert.match(messages[0].text,/Профиль Telegram: Тест/);
+  assert.equal(messages[0].reply_markup.inline_keyboard[0][0].url,'https://t.me/test_guest');
+});
+
 test('repeated Start acknowledges only; replay of acknowledged update sends nothing', async () => {
   for (const acknowledged of [false,true]) {
     const sent = [];
