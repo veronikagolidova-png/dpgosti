@@ -9,8 +9,30 @@ module.exports = async function handler(req, res) {
   const limit = Math.min(Math.max(Number(req.query.limit || 15) || 15, 1), 20);
   const offset = Math.max(Number(req.query.offset || 0) || 0, 0);
 
-  if (key !== SYNC_SECRET) {
+  if (!SYNC_SECRET || key !== SYNC_SECRET) {
     return res.status(401).json({ ok: false, error: "Wrong key" });
+  }
+
+  if (String(req.query.mode || "") === "organizations") {
+    res.setHeader("Cache-Control", "no-store");
+    if (!IIKO_API_LOGIN || !process.env.IIKO_APP_ID || !process.env.IIKO_CLIENT_SECRET) {
+      return res.status(500).json({ ok: false, error: "Missing iiko credentials" });
+    }
+    try {
+      const token = await getIikoToken(IIKO_API_LOGIN);
+      const response = await fetch("https://api-ru.iiko.services/api/1/organizations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: "{}",
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!response.ok) return res.status(502).json({ ok: false, step: "organizations", status: response.status });
+      const data = await response.json();
+      if (!Array.isArray(data.organizations)) return res.status(502).json({ ok: false, error: "Invalid organizations response" });
+      return res.status(200).json({ ok: true, organizations: data.organizations.map(({ id, name }) => ({ id, name })), configuredOrganizationMatches: data.organizations.some(org => org.id === IIKO_ORGANIZATION_ID) });
+    } catch (error) {
+      return res.status(502).json({ ok: false, step: "authorization_or_network", error: "Unable to complete iiko check" });
+    }
   }
 
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !IIKO_API_LOGIN || !IIKO_ORGANIZATION_ID) {
