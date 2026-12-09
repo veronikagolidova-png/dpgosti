@@ -433,10 +433,10 @@ async function updateGuestInSupabase({ supabaseUrl, supabaseKey, phone, guest })
 }
 
 async function getIikoCustomerByPhone({ apiLogin, organizationId, phone }) {
-  const tokenResponse = await fetch("https://api-ru.iiko.services/api/2/access_token", {
+  const tokenResponse = await fetch("https://api-ru.iiko.services/api/v2/access_token", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ apiLogin })
+    body: JSON.stringify({ appId: process.env.IIKO_APP_ID, clientSecret: process.env.IIKO_CLIENT_SECRET, apiKey: apiLogin })
   });
 
   const tokenText = await tokenResponse.text();
