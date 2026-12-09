@@ -398,14 +398,14 @@ function validateTelegramInitData(initData, botToken) {
 }
 
 async function getIikoToken(apiLogin) {
-  const endpoint = "https://api-ru.iiko.services/api/2/access_token";
+  const endpoint = "https://api-ru.iiko.services/api/v2/access_token";
   let lastError = null;
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ apiLogin }),
+        body: JSON.stringify({ appId: process.env.IIKO_APP_ID, clientSecret: process.env.IIKO_CLIENT_SECRET, apiKey: apiLogin }),
         signal: AbortSignal.timeout(8000)
       });
       const raw = await response.text();
