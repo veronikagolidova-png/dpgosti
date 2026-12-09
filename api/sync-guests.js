@@ -176,12 +176,12 @@ async function updateGuest({ supabaseUrl, supabaseKey, phone, payload }) {
 }
 
 async function getIikoToken(apiLogin) {
-  const response = await fetch("https://api-ru.iiko.services/api/2/access_token", {
+  const response = await fetch("https://api-ru.iiko.services/api/v2/access_token", {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
     },
-    body: JSON.stringify({ apiLogin })
+    body: JSON.stringify({ appId: process.env.IIKO_APP_ID, clientSecret: process.env.IIKO_CLIENT_SECRET, apiKey: apiLogin })
   });
 
   const raw = await response.text();
