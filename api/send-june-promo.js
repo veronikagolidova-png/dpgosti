@@ -5,7 +5,8 @@ module.exports = async function handler(req, res) {
   const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const SYNC_SECRET = process.env.SYNC_SECRET;
 
- const MINI_APP_URL = "https://dpgosti.vercel.app/?screen=booking&source=telegram_mailing&campaign=champions_league_2026_12_08_09_mailing";
+ const MINI_APP_URL = "https://dpgosti.vercel.app/";
+ const CAMPAIGN = "backgammon_2026_12_12";
 
   if (!BOT_TOKEN || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !SYNC_SECRET) {
     return res.status(500).json({
@@ -19,6 +20,15 @@ module.exports = async function handler(req, res) {
  const limit = Math.min(Math.max(Number(req.query.limit || 20) || 20, 1), 20);
   const offset = Math.max(Number(req.query.offset || 0), 0);
 const dryRun = confirm !== "yes";
+  const campaign = String(req.query.campaign || "");
+  if (campaign !== CAMPAIGN) {
+    return res.status(409).json({ ok: false, error: "Устаревшая ссылка. Откройте ссылку текущей рассылки." });
+  }
+  if (!key && String(req.query.run || "") === "all" && dryRun) {
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(200).send('<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Рассылка — нарды 12 декабря</title><body style="font:17px Arial,sans-serif;max-width:600px;margin:50px auto;padding:20px"><h1>Турнир по нардам — 12 декабря</h1><p>Введите действующий ключ рассылки (SYNC_SECRET) из Vercel. На следующем экране подтвердите запуск.</p><form method="get" action="/api/send-june-promo"><input type="hidden" name="campaign" value="backgammon_2026_12_12"><input type="hidden" name="run" value="all"><label>Ключ рассылки <input type="password" name="key" required autocomplete="off"></label> <button type="submit">Продолжить</button></form></body></html>');
+  }
   if (key !== SYNC_SECRET) {
     return res.status(401).json({
       ok: false,
@@ -32,9 +42,9 @@ const dryRun = confirm !== "yes";
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
     const safeKey = JSON.stringify(key).replace(/</g, "\\u003c");
-    return res.status(200).send(`<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Рассылка — футбол 8 и 9 декабря</title><style>body{font:17px Arial,sans-serif;max-width:600px;margin:50px auto;padding:20px;line-height:1.5}h1{font-size:26px}#status{white-space:pre-line}button{padding:12px 20px;font-size:16px}</style></head><body><h1>Рассылка «Футбол — 8 и 9 декабря»</h1><p>Не закрывайте эту вкладку до завершения. Отправка идёт партиями по 20 человек.</p><p id="status">Подготовка…</p><button id="resume" hidden>Продолжить</button><script>
+    return res.status(200).send(`<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Рассылка — нарды 12 декабря</title><style>body{font:17px Arial,sans-serif;max-width:600px;margin:50px auto;padding:20px;line-height:1.5}h1{font-size:26px}#status{white-space:pre-line}button{padding:12px 20px;font-size:16px}</style></head><body><h1>Рассылка «Нарды — 12 декабря»</h1><p>Не закрывайте эту вкладку до завершения. Отправка идёт партиями по 20 человек.</p><p id="status">Готово к запуску. Нажмите кнопку, чтобы отправить рассылку.</p><button id="resume">Запустить рассылку</button><script>
 const secret=${safeKey};
-const storageKey="champions_league_2026_12_08_09_mailing_next_offset";
+const storageKey="backgammon_2026_12_12_next_offset";
 const initialOffset=Number(new URLSearchParams(location.search).get("offset")||0);
 let offset=Math.max(initialOffset,Number(localStorage.getItem(storageKey)||initialOffset));
 let sent=0, errors=0, checked=0;
@@ -47,7 +57,7 @@ async function run(){
  try{
   while(true){
    status.textContent="Обработано в этом запуске: "+checked+"\\nОтправлено: "+sent+"\\nОшибок: "+errors+"\\nСледующая позиция: "+offset;
-   const url="/api/send-june-promo?key="+encodeURIComponent(secret)+"&confirm=yes&limit=20&offset="+offset;
+   const url="/api/send-june-promo?key="+encodeURIComponent(secret)+"&campaign=backgammon_2026_12_12&confirm=yes&limit=20&offset="+offset;
    const response=await fetch(url,{cache:"no-store"});
    const data=await response.json();
    if(!response.ok||!data.ok)throw new Error(data.error?.message||JSON.stringify(data.error||"Ошибка сервера"));
@@ -65,14 +75,13 @@ async function run(){
   button.hidden=false;
  }finally{running=false;}
 }
-button.addEventListener("click",run);
-run();
+button.addEventListener("click",()=>{button.textContent="Продолжить";run();});
 </script></body></html>`);
   }
 
 
 
-  const message = "Два вечера. Четыре топовые команды. И ни одной причины смотреть футбол дома! ⚽️\n\n8 и 9 декабря собираемся в кинозале «Давай Покрепче» на Лигу чемпионов.\n\n🔥 8 декабря | 23:00\nБарселона — Манчестер Сити\n\n🔥 9 декабря | 23:00\nАрсенал — Реал Мадрид\n\nБольшой экран, любимый кальян, друзья рядом и эмоции, которые хочется разделить с другими.\n\n📍 Северная, 299А — наш кинозал.\n\nМеста в кинозале ограничены, поэтому бронируй стол заранее.\n\nНу что, за кого болеем? 🖤";
+  const message = "🎲 Уже завтра выясним, кто здесь настоящий мастер нард!\n\n12 декабря собираемся в «Давай Покрепче» на турнир по нардам. Азарт, хорошая компания и борьба за призы!\n\n🏆 1 место — 5 000 ₽\n🥈 2 место — 3 000 ₽\n🥉 3 место — кальян\n\n🕑 Начало в 14:00\n📍 40 лет Победы, 148/2\nДепозит — 1 000 ₽.\n\nДо турнира остался всего один день. Если ещё не записался — самое время!\n\nЖдём тебя завтра 🖤";
 
   try {
     const guestsResult = await getGuests({
@@ -200,7 +209,7 @@ async function sendTelegramMessage({ token, chatId, text, buttonUrl }) {
           inline_keyboard: [
             [
              {
-  text: "⚽ Забронировать стол",
+  text: "🎲 Записаться на турнир",
   web_app: {
     url: buttonUrl
   }
