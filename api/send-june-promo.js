@@ -5,8 +5,8 @@ module.exports = async function handler(req, res) {
   const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const SYNC_SECRET = process.env.SYNC_SECRET;
 
- const MINI_APP_URL = "https://dpgosti.vercel.app/?screen=booking&source=telegram_mailing&campaign=backgammon_2026_12_26_27";
- const CAMPAIGN = "backgammon_2026_12_26_27";
+ const MINI_APP_URL = "https://dpgosti.vercel.app/?screen=booking&source=telegram_mailing&campaign=backgammon_2026_12_26_reminder";
+ const CAMPAIGN = "backgammon_2026_12_26_reminder";
 
   if (!BOT_TOKEN || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !SYNC_SECRET) {
     return res.status(500).json({
@@ -27,7 +27,7 @@ const dryRun = confirm !== "yes";
   if (!key && String(req.query.run || "") === "all" && dryRun) {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
-    return res.status(200).send('<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Рассылка — нарды 26 и 27 декабря</title><body style="font:17px Arial,sans-serif;max-width:600px;margin:50px auto;padding:20px"><h1>Турниры по нардам 26 и 27 декабря</h1><p>Введите действующий ключ рассылки (SYNC_SECRET) из Vercel. На следующем экране подтвердите запуск.</p><form method="get" action="/api/send-june-promo"><input type="hidden" name="campaign" value="backgammon_2026_12_26_27"><input type="hidden" name="run" value="all"><label>Ключ рассылки <input type="password" name="key" required autocomplete="off"></label> <button type="submit">Продолжить</button></form></body></html>');
+    return res.status(200).send('<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Напоминание — нарды 26 декабря</title><body style="font:17px Arial,sans-serif;max-width:600px;margin:50px auto;padding:20px"><h1>Турнир по нардам 26 декабря</h1><p>Введите действующий ключ рассылки (SYNC_SECRET) из Vercel. На следующем экране подтвердите запуск.</p><form method="get" action="/api/send-june-promo"><input type="hidden" name="campaign" value="backgammon_2026_12_26_reminder"><input type="hidden" name="run" value="all"><label>Ключ рассылки <input type="password" name="key" required autocomplete="off"></label> <button type="submit">Продолжить</button></form></body></html>');
   }
   if (key !== SYNC_SECRET) {
     return res.status(401).json({
@@ -42,9 +42,9 @@ const dryRun = confirm !== "yes";
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
     const safeKey = JSON.stringify(key).replace(/</g, "\\u003c");
-    return res.status(200).send(`<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Рассылка — нарды 26 и 27 декабря</title><style>body{font:17px Arial,sans-serif;max-width:600px;margin:50px auto;padding:20px;line-height:1.5}h1{font-size:26px}#status{white-space:pre-line}button{padding:12px 20px;font-size:16px}</style></head><body><h1>Рассылка «Нарды — 26 и 27 декабря»</h1><p>Не закрывайте эту вкладку до завершения. Отправка идёт партиями по 20 человек.</p><p id="status">Готово к запуску. Нажмите кнопку, чтобы отправить рассылку.</p><button id="resume">Запустить рассылку</button><script>
+    return res.status(200).send(`<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Напоминание — нарды 26 декабря</title><style>body{font:17px Arial,sans-serif;max-width:600px;margin:50px auto;padding:20px;line-height:1.5}h1{font-size:26px}#status{white-space:pre-line}button{padding:12px 20px;font-size:16px}</style></head><body><h1>Напоминание «Нарды — 26 декабря»</h1><p>Не закрывайте эту вкладку до завершения. Отправка идёт партиями по 20 человек.</p><p id="status">Готово к запуску. Нажмите кнопку, чтобы отправить рассылку.</p><button id="resume">Запустить рассылку</button><script>
 const secret=${safeKey};
-const storageKey="backgammon_2026_12_26_27_next_offset";
+const storageKey="backgammon_2026_12_26_reminder_next_offset";
 const initialOffset=Number(new URLSearchParams(location.search).get("offset")||0);
 let offset=Math.max(initialOffset,Number(localStorage.getItem(storageKey)||initialOffset));
 let sent=0, errors=0, checked=0;
@@ -57,7 +57,7 @@ async function run(){
  try{
   while(true){
    status.textContent="Обработано в этом запуске: "+checked+"\\nОтправлено: "+sent+"\\nОшибок: "+errors+"\\nСледующая позиция: "+offset;
-   const url="/api/send-june-promo?key="+encodeURIComponent(secret)+"&campaign=backgammon_2026_12_26_27&confirm=yes&limit=20&offset="+offset;
+   const url="/api/send-june-promo?key="+encodeURIComponent(secret)+"&campaign=backgammon_2026_12_26_reminder&confirm=yes&limit=20&offset="+offset;
    const response=await fetch(url,{cache:"no-store"});
    const data=await response.json();
    if(!response.ok||!data.ok)throw new Error(data.error?.message||JSON.stringify(data.error||"Ошибка сервера"));
@@ -81,7 +81,7 @@ button.addEventListener("click",()=>{button.textContent="Продолжить";r
 
 
 
-  const message = "🎲 Снова собираемся играть в нарды!\n\n26 и 27 декабря проводим турниры по нардам в «Давай Покрепче»!\n\nДва дня, крутые соперники, азарт и, конечно же, классные призы от нас и наших партнёров 🏆\n\n🗓 26 и 27 декабря\n🕑 Начало в 14:00\n📍 40 лет Победы, 148/2\n💸 Участие — депозит 1 000 ₽ с человека.\n\nХочешь сыграть? Нажимай на кнопку ниже, выбирай дату и указывай в комментарии к бронированию слово «НАРДЫ».\n\nДо встречи за игровым столом! 🖤";
+  const message = "🎲 Уже завтра — турнир по нардам в «Давай Покрепче»! Осталась всего пара мест 👀\n\n🏆 Разыграем классные призы от нас и наших партнёров.\n\n🗓 26 декабря в 14:00\n📍 40 лет Победы, 148/2\n💸 Депозит — 1 000 ₽ с человека\n\nСкорее бронируй своё место! Жми на кнопку ниже, выбирай 26 декабря и напиши «нарды» в комментарии к брони 🖤";
 
   try {
     const guestsResult = await getGuests({
@@ -209,7 +209,7 @@ async function sendTelegramMessage({ token, chatId, text, buttonUrl }) {
           inline_keyboard: [
             [
              {
-  text: "🎲 Записаться на турнир",
+  text: "🎲 Забронировать место",
   web_app: { url: buttonUrl }
 }
             ]
