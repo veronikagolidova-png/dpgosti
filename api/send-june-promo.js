@@ -24,8 +24,7 @@ module.exports = async function handler(req, res) {
 1 января — с 16:00 до 01:00
 Со 2 января — с 12:00 до 01:00
 
-Ждём вас в гости!
-С любовью, «Давай Покрепче» 🖤`;
+Если ещё не знаешь, где провести новогоднюю ночь, ждём тебя на Северной! Работаем до 6 утра 🥂`;
   const buttonText = "Забронировать столик";
 
   if (!BOT_TOKEN || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !SYNC_SECRET) {
