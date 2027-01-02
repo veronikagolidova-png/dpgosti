@@ -1,3 +1,6 @@
+// Скрываем только прежний анонс «Винный безлимит» на 40 лет Победы.
+const RETIRED_EVENT_ID = "343a3fa6-c2f5-4fba-80de-925dfae02184";
+
 module.exports = async function handler(req, res) {
   const SUPABASE_URL = process.env.SUPABASE_URL;
   const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -40,7 +43,7 @@ module.exports = async function handler(req, res) {
 
     return res.status(200).json({
       ok: true,
-      events
+      events: events.filter(event => event.id !== RETIRED_EVENT_ID)
     });
   } catch (error) {
     console.error("Events endpoint error:", error);
