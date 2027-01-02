@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Давай Покрепче · Меню</title>
+    <link rel="stylesheet" href="catalog.css" />
+  </head>
+  <body>
+    <header>
+      <div class="top bound">
+        <button class="brand" data-act="home" aria-label="Давай Покрепче, в начало">
+          <i></i>Давай<br />Покрепче
+        </button>
+        <button class="place" data-act="place">
+          <span data-svg="pin"></span><span class="address"></span><span data-svg="down"></span>
+        </button>
+        <button class="jump" data-act="jump"><span data-svg="menu"></span>Всё меню</button>
+        <div class="tools">
+          <button class="ico" data-act="search" aria-label="Поиск по меню">
+            <span data-svg="search"></span></button
+          ><button class="ico" data-act="order" aria-label="Список для официанта">
+            <span data-svg="list"></span><i hidden></i></button
+          ><button class="cta reserve" data-act="book">Бронь стола</button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section class="hero" aria-roledescription="Карусель" aria-label="Рекомендации">
+        <div class="editions" role="group" aria-label="Витрина меню"></div>
+        <div class="scene">
+          <h1></h1>
+          <div class="curve"></div>
+          <div class="orbit"></div>
+          <div class="cast"></div>
+        </div>
+        <div class="caption">
+          <button class="ico circle turn" data-act="prev" aria-label="Предыдущая позиция">
+            <span data-svg="back"></span>
+          </button>
+          <div class="about" aria-live="polite"></div>
+          <button class="ico circle turn" data-act="next" aria-label="Следующая позиция">
+            <span data-svg="next"></span>
+          </button>
+        </div>
+        <div class="lower bound">
+          <button data-act="all"><span data-svg="menu"></span>Смотреть всё меню</button>
+          <div class="pips" aria-label="Позиции витрины"></div>
+          <button data-act="random"><span data-svg="dice"></span>Выбрать за меня</button>
+        </div>
+      </section>
+      <div class="navbar">
+        <div class="bar bound">
+          <button class="rail rail-prev" aria-label="Предыдущие разделы">
+            <span data-svg="back"></span>
+          </button>
+          <nav aria-label="Меню заведения"></nav>
+          <button class="rail rail-next" aria-label="Следующие разделы"><span data-svg="next"></span></button
+          ><button data-act="jump" class="jump" aria-label="Все разделы меню">
+            <span data-svg="menu"></span><span>Разделы</span>
+          </button>
+        </div>
+      </div>
+      <section class="catalog bound" id="catalog">
+        <div class="heading">
+          <h2></h2>
+          <button class="pick" data-act="quiz">
+            <span data-svg="tune"></span><span class="prompt"></span>
+          </button>
+        </div>
+        <div class="tabs" role="group" aria-label="Разделы"></div>
+        <div id="items"></div>
+      </section>
+    </main>
+    <footer>
+      <div class="bound foot">
+        <button data-act="place" class="address"></button><a id="tel"></a
+        ><button data-act="book">Забронировать стол</button><button data-act="home">Наверх</button>
+      </div>
+    </footer>
+    <dialog aria-labelledby="modalHeading">
+      <button class="ico close" data-act="close" aria-label="Закрыть"><span data-svg="close"></span></button>
+      <div id="body"></div>
+    </dialog>
+
+    <script src="40letpobedy.js"></script>
+    <script src="severnaya.js"></script>
+    <script src="catalog.js"></script>
+  </body>
+</html>

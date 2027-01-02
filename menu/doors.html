@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Давай Покрепче · Выбери адрес</title>
+    <link rel="stylesheet" href="doors.css" />
+  </head>
+  <body>
+    <main id="dpdoors">
+      <div class="dp-top">
+        <div class="dp-logo"><span class="dp-icon"></span>Давай<br />Покрепче</div>
+        <h1>Выбери адрес</h1>
+        <span class="dp-city"
+          ><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"></path>
+            <circle cx="12" cy="10" r="2.7"></circle></svg
+          >Краснодар</span
+        >
+      </div>
+      <div class="dp-stage">
+        <a
+          aria-label="Открыть меню на 40 лет Победы, 148/2"
+          class="dp-door dp-p"
+          data-venue="0"
+          href="./catalog.html?venue=0"
+        >
+          <span class="dp-scene"><img alt="" class="dp-photo" src="media/room-0.webp" /></span
+          ><span class="dp-shade"></span>
+          <span class="dp-tag"
+            ><span class="dp-title">40 лет Победы, 148/2</span
+            ><span class="dp-go"
+              >Открыть меню
+              <svg
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2.25"
+                viewBox="0 0 24 24"
+              >
+                <path d="M5 19 19 5M6 5h13v13"></path></svg></span></span
+        ></a>
+        <span aria-hidden="true" class="dp-or">или</span>
+        <a
+          aria-label="Открыть меню на Северной, 299А"
+          class="dp-door dp-n"
+          data-venue="1"
+          href="./catalog.html?venue=1"
+        >
+          <span class="dp-scene"><img alt="" class="dp-photo" src="media/room-1.webp" /></span
+          ><span class="dp-shade"></span>
+          <span class="dp-tag"
+            ><span class="dp-title">Северная, 299А</span
+            ><span class="dp-go"
+              >Открыть меню
+              <svg
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2.25"
+                viewBox="0 0 24 24"
+              >
+                <path d="M5 19 19 5M6 5h13v13"></path></svg></span></span
+        ></a>
+      </div>
+    </main>
+    <script>
+      document.querySelectorAll('[data-venue]').forEach((link) => {
+        link.addEventListener('click', (event) => {
+          if (!parent.DpMenu) return;
+          event.preventDefault();
+          parent.DpMenu.openVenue(Number(link.dataset.venue));
+        });
+      });
+    </script>
+  </body>
+</html>
